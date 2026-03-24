@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Shark Tank India — Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #07111f;
+  --bg2:       #0c1a2e;
+  --surface:   #0f2040;
+  --surface2:  #132645;
+  --border:    rgba(196,158,60,0.2);
+  --border2:   rgba(255,255,255,0.06);
+  --gold:      #c49e3c;
+  --gold-lt:   #e2c06a;
+  --gold-dim:  rgba(196,158,60,0.08);
+  --text:      #dce8f8;
+  --muted:     #5e7a9e;
+  --muted2:    #8aa0be;
+  --blue:      #3b82f6;
+  --green:     #34d399;
+  --red:       #f87171;
+  --orange:    #fb923c;
+  --purple:    #a78bfa;
+  --teal:      #22d3ee;
+}
+
+body {
+  background: var(--bg);
+  font-family: 'Outfit', sans-serif;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  min-width: 1280px;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 10%, rgba(196,158,60,0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 50% at 85% 90%, rgba(59,130,246,0.05) 0%, transparent 70%),
+    repeating-linear-gradient(0deg, transparent, transparent 60px, rgba(255,255,255,0.008) 60px, rgba(255,255,255,0.008) 61px),
+    repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(255,255,255,0.008) 60px, rgba(255,255,255,0.008) 61px);
+}
+
+/* ─── HEADER ─── */
+header {
+  position: relative; z-index: 10;
+  background: linear-gradient(180deg, #050d1a 0%, #091526 100%);
+  border-bottom: 1px solid rgba(196,158,60,0.25);
+  padding: 0 44px;
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 28px;
+  min-height: 90px;
+}
+header::after {
+  content: '';
+  position: absolute; bottom: -1px; left: 44px; right: 44px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold) 25%, var(--gold) 75%, transparent);
+  opacity: 0.35;
+}
+
+.hd-shark {
+  font-size: 46px; line-height: 1;
+  filter: drop-shadow(0 0 14px rgba(196,158,60,0.45));
+  animation: bob 3s ease-in-out infinite;
+  text-align: center;
+}
+@keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+
+.hd-eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 10px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 7px;
+}
+.hd-eyebrow::before, .hd-eyebrow::after {
+  content:''; width:28px; height:1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.hd-eyebrow::after { background: linear-gradient(90deg, var(--gold), transparent); }
+.hd-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 36px; font-weight: 700; line-height: 1; color: #fff;
+}
+.hd-title em { color: var(--gold-lt); font-style: normal; }
+.hd-sub { font-size: 11.5px; color: var(--muted2); margin-top: 5px; font-weight: 300; letter-spacing: 0.2px; }
+
+.hd-stats {
+  display: flex; gap: 0; align-items: stretch;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.hd-stat {
+  text-align: center;
+  padding: 14px 22px;
+  border-right: 1px solid var(--border2);
+}
+.hd-stat:last-child { border-right: none; }
+.hd-stat-val {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px; font-weight: 700; color: var(--gold-lt); line-height: 1;
+}
+.hd-stat-lbl {
+  font-size: 9px; font-weight: 600; color: var(--muted);
+  letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px;
+}
+
+/* ─── PAGE ─── */
+.page { position: relative; z-index: 1; padding: 26px 44px 36px; }
+
+/* ─── SECTION HEAD ─── */
+.sec-head {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+}
+.sec-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--gold); white-space: nowrap;
+  display: flex; align-items: center; gap: 7px;
+}
+.sec-label::before { content: '◆'; font-size: 5px; }
+.sec-rule { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(196,158,60,0.3), transparent); }
+
+/* ─── KPI STRIP ─── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-top: 2px solid var(--gold);
+  border-radius: 10px;
+  padding: 18px 20px 16px;
+  position: relative; overflow: hidden;
+  transition: border-color .25s, transform .2s, box-shadow .25s;
+  cursor: default;
+}
+.kpi-card:hover {
+  border-color: var(--gold);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 36px rgba(196,158,60,0.1);
+}
+.kpi-card::after {
+  content: attr(data-icon);
+  position: absolute; bottom: 8px; right: 12px;
+  font-size: 32px; opacity: .06;
+  transition: opacity .25s;
+}
+.kpi-card:hover::after { opacity: .13; }
+.kpi-lbl {
+  font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 10px;
+}
+.kpi-val {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 34px; font-weight: 700; line-height: 1; color: var(--gold-lt);
+}
+.kpi-val.white { color: #fff; }
+.kpi-unit { font-size: 10.5px; color: var(--muted); margin-top: 4px; font-weight: 300; }
+.kpi-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 11px; font-size: 10px; font-weight: 500;
+  border-radius: 4px; padding: 2px 9px;
+}
+.kpi-pill.g { color: var(--green);  background: rgba(52,211,153,0.1); }
+.kpi-pill.b { color: var(--blue);   background: rgba(59,130,246,0.1); }
+.kpi-pill.o { color: var(--orange); background: rgba(251,146,60,0.1); }
+.kpi-pill.r { color: var(--red);    background: rgba(248,113,113,0.1); }
+
+/* ─── GRIDS ─── */
+.g-2   { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g-3   { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g-6-4 { display: grid; grid-template-columns: 6fr 4fr; gap: 14px; margin-bottom: 14px; }
+.g-4-6 { display: grid; grid-template-columns: 4fr 6fr; gap: 14px; margin-bottom: 14px; }
+
+/* ─── CARD ─── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 20px 22px;
+  position: relative; overflow: hidden;
+  transition: border-color .2s;
+}
+.card:hover { border-color: rgba(196,158,60,0.28); }
+
+.card-top {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 16px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--border2);
+}
+.card-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px; font-weight: 700; color: #fff; line-height: 1.2;
+}
+.card-desc { font-size: 11px; color: var(--muted); margin-top: 3px; font-weight: 300; }
+
+.chip {
+  font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--gold); background: var(--gold-dim);
+  border: 1px solid rgba(196,158,60,0.22); border-radius: 4px;
+  padding: 3px 10px; white-space: nowrap; flex-shrink: 0; margin-left: 12px;
+}
+.chip.b { color:var(--blue);   background:rgba(59,130,246,0.08);  border-color:rgba(59,130,246,0.2); }
+.chip.g { color:var(--green);  background:rgba(52,211,153,0.08);  border-color:rgba(52,211,153,0.2); }
+.chip.t { color:var(--teal);   background:rgba(34,211,238,0.08);  border-color:rgba(34,211,238,0.2); }
+.chip.p { color:var(--purple); background:rgba(167,139,250,0.08); border-color:rgba(167,139,250,0.2); }
+
+/* ─── INSIGHT ─── */
+.insight {
+  margin-top: 14px; padding: 10px 14px;
+  background: rgba(196,158,60,0.05);
+  border: 1px solid rgba(196,158,60,0.14);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 6px 6px 0;
+  font-size: 11.5px; line-height: 1.65; color: var(--muted2);
+}
+.insight strong { color: var(--gold-lt); font-weight: 600; }
+.insight-tag {
+  font-size: 8.5px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase;
+  color: var(--gold); display: block; margin-bottom: 4px;
+}
+
+/* ─── SHARK TABLE ─── */
+.stbl { width: 100%; border-collapse: collapse; }
+.stbl thead th {
+  font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); padding: 0 10px 10px; text-align: right;
+}
+.stbl thead th:first-child { text-align: left; padding-left: 0; }
+.stbl tbody tr { border-bottom: 1px solid var(--border2); transition: background .15s; }
+.stbl tbody tr:last-child { border-bottom: none; }
+.stbl tbody tr:hover { background: rgba(255,255,255,0.025); }
+.stbl td { padding: 9px 10px; text-align: right; font-size: 12px; }
+.stbl td:first-child { text-align: left; padding-left: 0; }
+.shark-nm { display: flex; align-items: center; gap: 9px; }
+.s-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+.s-name { font-weight: 500; color: #fff; }
+.rate-pill {
+  display: inline-block; padding: 2px 9px; border-radius: 10px;
+  font-size: 10.5px; font-weight: 600;
+}
+.rh { color:var(--green);  background:rgba(52,211,153,0.12); }
+.rm { color:var(--gold-lt); background:rgba(196,158,60,0.12); }
+.rl { color:var(--muted2);  background:rgba(255,255,255,0.06); }
+.cap-row { display:flex; align-items:center; gap:8px; justify-content:flex-end; }
+.cap-bar { height: 5px; border-radius: 3px; flex-shrink: 0; }
+
+/* ─── DEALS TABLE ─── */
+.dtbl { width: 100%; border-collapse: collapse; }
+.dtbl thead th {
+  font-size: 9px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); padding: 0 10px 10px; text-align: right;
+}
+.dtbl thead th:first-child { text-align: left; padding-left: 0; }
+.dtbl tbody tr { border-bottom: 1px solid var(--border2); transition: background .15s; }
+.dtbl tbody tr:last-child { border-bottom: none; }
+.dtbl tbody tr:hover { background: rgba(255,255,255,0.025); }
+.dtbl td { padding: 9px 10px; text-align: right; }
+.dtbl td:first-child { text-align: left; padding-left: 0; }
+.rk {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 19px; font-weight: 700; color: var(--gold-lt);
+  display: inline-block; width: 28px;
+}
+.bn { font-weight: 600; color: #fff; font-size: 12px; }
+.st {
+  display: inline-block; font-size: 9.5px; color: var(--muted2);
+  background: rgba(255,255,255,0.05); border-radius: 3px; padding: 1px 7px; margin-top: 2px;
+}
+.amt-tag {
+  display: inline-block; font-size: 11px; font-weight: 700;
+  color: var(--gold-lt); background: var(--gold-dim);
+  border: 1px solid rgba(196,158,60,0.22); border-radius: 4px; padding: 2px 9px;
+}
+.tv { color: var(--teal); font-weight: 500; font-size: 12px; }
+.eq-lo { color: var(--green); font-weight: 600; }
+.eq-hi { color: var(--orange); font-weight: 600; }
+
+/* ─── DONUT LAYOUT ─── */
+.donut-layout { display: flex; gap: 20px; align-items: center; margin-top: 6px; }
+.donut-wrap { flex-shrink: 0; position: relative; width: 150px; height: 150px; }
+.donut-inner {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  text-align: center; pointer-events: none;
+}
+.donut-big { font-family:'Cormorant Garamond',serif; font-size:28px; font-weight:700; color:var(--gold-lt); line-height:1; }
+.donut-sm { font-size:9px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
+.donut-legend { flex:1; display:flex; flex-direction:column; gap:10px; }
+.dl-row { display:flex; align-items:center; gap:10px; }
+.dl-sw { width:10px; height:10px; border-radius:2px; flex-shrink:0; }
+.dl-lbl { flex:1; font-size:12px; color:var(--muted2); }
+.dl-num { font-weight:600; color:#fff; font-size:13px; }
+.dl-pct { font-size:11px; color:var(--gold); width:38px; text-align:right; }
+.dl-divider { height:1px; background:var(--border2); margin:4px 0; }
+.dl-stat-row { display:flex; justify-content:space-between; align-items:baseline; }
+.dl-stat-lbl { font-size:10px; color:var(--muted); }
+.dl-stat-val { font-size:15px; font-weight:600; }
+
+/* ─── HISTOGRAM ─── */
+.hist-area { display:flex; align-items:flex-end; gap:8px; height:110px; }
+.hist-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.hist-cnt { font-size:11px; font-weight:600; color:var(--gold-lt); }
+.hist-bar {
+  width:100%; border-radius:4px 4px 0 0;
+  background: linear-gradient(180deg, rgba(196,158,60,0.9) 0%, rgba(196,158,60,0.35) 100%);
+}
+.hist-bar.peak { background: linear-gradient(180deg, #e8c96a 0%, #c49e3c 100%); }
+.hist-lbl { font-size:9px; color:var(--muted); text-align:center; line-height:1.4; }
+.hist-peak-lbl { color:var(--gold-lt); font-weight:600; }
+
+/* ─── COINVEST CELLS ─── */
+.ci-row { display:flex; gap:10px; }
+.ci-cell {
+  flex:1; text-align:center; padding:14px 8px;
+  background:var(--surface2);
+  border:1px solid var(--border2); border-radius:8px;
+  transition:border-color .2s;
+}
+.ci-cell:hover { border-color:var(--border); }
+.ci-num { font-family:'Cormorant Garamond',serif; font-size:28px; font-weight:700; color:var(--gold-lt); line-height:1; }
+.ci-lbl { font-size:9.5px; color:var(--muted); margin-top:4px; }
+.ci-pct { font-size:10px; color:var(--green); font-weight:500; margin-top:3px; }
+
+/* ─── VAL SUMMARY ROWS ─── */
+.val-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:9px 13px; border-radius:6px; margin-bottom:8px;
+}
+.val-row:last-child { margin-bottom:0; }
+.val-row-lbl { font-size:11px; color:var(--muted2); }
+.val-row-num { font-size:14px; font-weight:700; }
+
+/* ─── FOOTER ─── */
+footer {
+  position:relative; z-index:1;
+  border-top:1px solid var(--border2);
+  padding:13px 44px;
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:10px; color:var(--muted);
+  background:rgba(5,13,26,0.9);
+}
+footer strong { color:var(--gold); letter-spacing:1px; }
+
+/* ─── ANIMS ─── */
+@keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+.kpi-card { animation:fadeUp .45s ease both; }
+.kpi-card:nth-child(1){animation-delay:.06s} .kpi-card:nth-child(2){animation-delay:.12s}
+.kpi-card:nth-child(3){animation-delay:.18s} .kpi-card:nth-child(4){animation-delay:.24s}
+.kpi-card:nth-child(5){animation-delay:.30s}
+.card { animation:fadeUp .5s ease both; animation-delay:.25s; }
+</style>
+</head>
+<body>
+
+<!-- ════ HEADER ════ -->
+<header>
+  <div class="hd-shark">🦈</div>
+  <div>
+    <div class="hd-eyebrow">Season 1 &nbsp;·&nbsp; Complete Analytics Report</div>
+    <div class="hd-title">Shark Tank <em>India</em> — Investment Intelligence Dashboard</div>
+    <div class="hd-sub">117 Pitches &nbsp;·&nbsp; 35 Episodes &nbsp;·&nbsp; 7 Sharks &nbsp;·&nbsp; ₹3,742 Crores Total Capital Deployed &nbsp;·&nbsp; Consulting-Grade Business Analytics</div>
+  </div>
+  <div class="hd-stats">
+    <div class="hd-stat"><div class="hd-stat-val">117</div><div class="hd-stat-lbl">Pitches</div></div>
+    <div class="hd-stat"><div class="hd-stat-val">55.6%</div><div class="hd-stat-lbl">Deal Rate</div></div>
+    <div class="hd-stat"><div class="hd-stat-val">₹3,742</div><div class="hd-stat-lbl">Cr Invested</div></div>
+    <div class="hd-stat"><div class="hd-stat-val">7</div><div class="hd-stat-lbl">Sharks</div></div>
+  </div>
+</header>
+
+<div class="page">
+
+  <!-- ══ A: KPIs ══ -->
+  <div class="sec-head"><div class="sec-label">Executive KPI Summary</div><div class="sec-rule"></div></div>
+  <div class="kpi-grid">
+    <div class="kpi-card" data-icon="📋">
+      <div class="kpi-lbl">Total Pitches</div>
+      <div class="kpi-val white">117</div>
+      <div class="kpi-unit">Across 35 episodes</div>
+      <div class="kpi-pill b">↗ 3.3 pitches / episode</div>
+    </div>
+    <div class="kpi-card" data-icon="🤝">
+      <div class="kpi-lbl">Deals Closed</div>
+      <div class="kpi-val">65</div>
+      <div class="kpi-unit">Of 117 pitches evaluated</div>
+      <div class="kpi-pill g">55.6% conversion rate</div>
+    </div>
+    <div class="kpi-card" data-icon="💰">
+      <div class="kpi-lbl">Capital Deployed</div>
+      <div class="kpi-val">₹3,742</div>
+      <div class="kpi-unit">Crores · Season total</div>
+      <div class="kpi-pill b">₹57.5 Cr per episode avg</div>
+    </div>
+    <div class="kpi-card" data-icon="📊">
+      <div class="kpi-lbl">Avg Deal Size</div>
+      <div class="kpi-val">₹31.98</div>
+      <div class="kpi-unit">Crores · Per transaction</div>
+      <div class="kpi-pill o">Founders asked ₹56.28 Cr</div>
+    </div>
+    <div class="kpi-card" data-icon="📉">
+      <div class="kpi-lbl">Valuation Haircut</div>
+      <div class="kpi-val">72.9%</div>
+      <div class="kpi-unit">Average markdown on ask</div>
+      <div class="kpi-pill r">Sharks held pricing power</div>
+    </div>
+  </div>
+
+  <!-- ══ B: SHARK + DEAL SPLIT ══ -->
+  <div class="sec-head"><div class="sec-label">Shark Performance &amp; Deal Composition</div><div class="sec-rule"></div></div>
+  <div class="g-6-4">
+
+    <!-- Chart 1 -->
+    <div class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Shark Investment Activity</div>
+          <div class="card-desc">Total capital deployed (₹ Cr) with deals closed overlay per shark</div>
+        </div>
+        <div class="chip">Comparative</div>
+      </div>
+      <div style="height:215px;"><canvas id="sharkBar"></canvas></div>
+      <div class="insight">
+        <span class="insight-tag">Key Insight</span>
+        <strong>Aman Gupta leads all sharks with ₹887.5 Cr across 28 deals.</strong> Peyush Bansal delivers the highest deal efficiency at 30.7%, closing nearly 1 in 3 pitches he attended — the strongest hit-rate on the entire panel.
+      </div>
+    </div>
+
+    <!-- Chart 2 -->
+    <div class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Pitch Outcome Split</div>
+          <div class="card-desc">Deal vs. No-Deal distribution across 117 pitches</div>
+        </div>
+        <div class="chip g">Composition</div>
+      </div>
+      <div class="donut-layout">
+        <div class="donut-wrap">
+          <canvas id="dealDonut"></canvas>
+          <div class="donut-inner">
+            <div class="donut-big">65</div>
+            <div class="donut-sm">Deals</div>
+          </div>
+        </div>
+        <div class="donut-legend">
+          <div class="dl-row">
+            <div class="dl-sw" style="background:var(--gold);"></div>
+            <span class="dl-lbl">Deal Closed</span>
+            <span class="dl-num">65</span>
+            <span class="dl-pct">55.6%</span>
+          </div>
+          <div class="dl-row">
+            <div class="dl-sw" style="background:#1e3a5f;"></div>
+            <span class="dl-lbl">No Deal</span>
+            <span class="dl-num">52</span>
+            <span class="dl-pct">44.4%</span>
+          </div>
+          <div class="dl-divider"></div>
+          <div class="dl-stat-row">
+            <span class="dl-stat-lbl">No-deal avg ask</span>
+            <span class="dl-stat-val" style="color:var(--red);">₹649 Cr</span>
+          </div>
+          <div class="dl-stat-row" style="margin-top:5px;">
+            <span class="dl-stat-lbl">Deal avg ask</span>
+            <span class="dl-stat-val" style="color:var(--green);">₹56 Cr</span>
+          </div>
+        </div>
+      </div>
+      <div class="insight">
+        <span class="insight-tag">Key Insight</span>
+        <strong>55.6% conversion is exceptionally high for the pitch format.</strong> Startups that missed deals asked for nearly 12× more capital than those who secured funding — inflated valuation expectations were the #1 rejection driver.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ C: TREND + DISTRIBUTION ══ -->
+  <div class="sec-head"><div class="sec-label">Trend Analysis &amp; Investment Distribution</div><div class="sec-rule"></div></div>
+  <div class="g-2">
+
+    <!-- Chart 3 -->
+    <div class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Episode-wise Deal Rate Trend</div>
+          <div class="card-desc">% of pitches converted to deals per episode — EP 1 through 35</div>
+        </div>
+        <div class="chip t">Trend</div>
+      </div>
+      <div style="height:180px;"><canvas id="trendLine"></canvas></div>
+      <div class="insight">
+        <span class="insight-tag">Key Insight</span>
+        <strong>6 episodes hit a perfect 100% deal rate, while 7 episodes collapsed to 25%.</strong> A visible cooling trend emerges post-episode 18, signalling increasing shark selectivity and tougher scrutiny as the season matured.
+      </div>
+    </div>
+
+    <!-- Chart 4 -->
+    <div class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Deal Size Distribution</div>
+          <div class="card-desc">Number of closed deals by investment bracket (₹ Crores)</div>
+        </div>
+        <div class="chip p">Distribution</div>
+      </div>
+      <div style="margin-top:6px;">
+        <div class="hist-area">
+          <div class="hist-col">
+            <div class="hist-cnt">4</div>
+            <div class="hist-bar" style="height:13%;"></div>
+            <div class="hist-lbl">₹0–10</div>
+          </div>
+          <div class="hist-col">
+            <div class="hist-cnt">3</div>
+            <div class="hist-bar" style="height:10%;"></div>
+            <div class="hist-lbl">₹10–25</div>
+          </div>
+          <div class="hist-col">
+            <div class="hist-cnt">16</div>
+            <div class="hist-bar" style="height:53%;"></div>
+            <div class="hist-lbl">₹25–50</div>
+          </div>
+          <div class="hist-col">
+            <div class="hist-cnt" style="color:#e8c96a;font-size:14px;font-weight:700;">30</div>
+            <div class="hist-bar peak" style="height:100%;"></div>
+            <div class="hist-lbl"><span class="hist-peak-lbl">₹50–100</span><br/><span style="font-size:8px;color:var(--gold);">★ PEAK ZONE</span></div>
+          </div>
+          <div class="hist-col">
+            <div class="hist-cnt">12</div>
+            <div class="hist-bar" style="height:40%;"></div>
+            <div class="hist-lbl">₹100–200</div>
+          </div>
+        </div>
+      </div>
+      <div class="insight">
+        <span class="insight-tag">Key Insight</span>
+        <strong>The ₹50–100 Cr bracket dominates with 30 deals — 46% of all closed transactions.</strong> Zero deals exceeded ₹200 Cr, confirming conservative risk appetite caps in early-stage Indian startup investing.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ D: RANKINGS + PATTERNS ══ -->
+  <div class="sec-head"><div class="sec-label">Performance Rankings &amp; Investment Patterns</div><div class="sec-rule"></div></div>
+  <div class="g-4-6">
+
+    <!-- Right col: co-invest + equity stacked -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+
+      <!-- Chart 6: Co-investment -->
+      <div class="card" style="flex:1;">
+        <div class="card-top">
+          <div>
+            <div class="card-title">Co-Investment Structure</div>
+            <div class="card-desc">Deal count by number of participating sharks</div>
+          </div>
+          <div class="chip b">Pattern</div>
+        </div>
+        <div class="ci-row">
+          <div class="ci-cell">
+            <div class="ci-num">22</div>
+            <div class="ci-lbl">Solo</div>
+            <div class="ci-pct">33.8%</div>
+          </div>
+          <div class="ci-cell">
+            <div class="ci-num">20</div>
+            <div class="ci-lbl">Duo</div>
+            <div class="ci-pct">30.8%</div>
+          </div>
+          <div class="ci-cell">
+            <div class="ci-num">14</div>
+            <div class="ci-lbl">Trio</div>
+            <div class="ci-pct">21.5%</div>
+          </div>
+          <div class="ci-cell">
+            <div class="ci-num" style="color:var(--muted2);">9</div>
+            <div class="ci-lbl">4–5 Sharks</div>
+            <div class="ci-pct" style="color:var(--muted);">13.8%</div>
+          </div>
+        </div>
+        <div class="insight">
+          <span class="insight-tag">Key Insight</span>
+          <strong>Solo + duo deals account for 64.6% of all transactions.</strong> Only 9 startups generated enough broad conviction to attract 4 or more sharks simultaneously into a single deal.
+        </div>
+      </div>
+
+      <!-- Chart 7: Equity gap -->
+      <div class="card" style="flex:1;">
+        <div class="card-top">
+          <div>
+            <div class="card-title">Equity Negotiation Gap</div>
+            <div class="card-desc">Avg equity asked vs. equity awarded in closed deals</div>
+          </div>
+          <div class="chip p">Correlation</div>
+        </div>
+        <div style="height:120px;"><canvas id="equityBar"></canvas></div>
+        <div class="insight">
+          <span class="insight-tag">Key Insight</span>
+          <strong>Founders asked for 4.92% but surrendered 16.07% — a 3.3× negotiation delta.</strong> This structural asymmetry reflects the pricing power sharks maintained systematically across every deal in the season.
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart 5: Shark Table -->
+    <div class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Shark Performance Matrix</div>
+          <div class="card-desc">Ranked by capital deployed — presence, deals, hit rate &amp; investment</div>
+        </div>
+        <div class="chip">Ranking</div>
+      </div>
+      <table class="stbl">
+        <thead>
+          <tr>
+            <th>Shark</th>
+            <th>Attended</th>
+            <th>Deals</th>
+            <th>Hit Rate</th>
+            <th style="padding-right:0;">Capital ₹ Cr</th>
+          </tr>
+        </thead>
+        <tbody id="sharkTbody"></tbody>
+      </table>
+      <div class="insight">
+        <span class="insight-tag">Key Insight</span>
+        <strong>Ghazal Alagh attended only 26 episodes yet outperformed Anupam Mittal's hit rate (26.9% vs 20.5%)</strong> — demonstrating that selective, high-conviction participation is more effective than consistent broad exposure across all pitches.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ E: TOP DEALS + VALUATION ══ -->
+  <div class="sec-head"><div class="sec-label">Top Deals &amp; Valuation Intelligence</div><div class="sec-rule"></div></div>
+  <div class="g-6-4">
+
+    <!-- Chart 8: Top Deals -->
+    <div class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Top 5 Deals by Investment Volume</div>
+          <div class="card-desc">Season's highest-value transactions — ranked by total deal amount (₹ Cr)</div>
+        </div>
+        <div class="chip">Performance</div>
+      </div>
+      <table class="dtbl">
+        <thead>
+          <tr>
+            <th colspan="2">Brand</th>
+            <th>Sector</th>
+            <th>Deal ₹ Cr</th>
+            <th>Equity %</th>
+            <th>Post-Deal Val.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="rk">01</span></td>
+            <td><div class="bn">Aas Vidyalaya</div><div class="st">EdTech</div></td>
+            <td style="color:var(--muted2);font-size:11.5px;">Education</td>
+            <td><span class="amt-tag">₹150 Cr</span></td>
+            <td class="eq-hi">15.0%</td>
+            <td class="tv">₹1,000 Cr</td>
+          </tr>
+          <tr>
+            <td><span class="rk">02</span></td>
+            <td><div class="bn">Annie</div><div class="st">Fashion</div></td>
+            <td style="color:var(--muted2);font-size:11.5px;">Retail</td>
+            <td><span class="amt-tag">₹105 Cr</span></td>
+            <td class="eq-lo">3.0%</td>
+            <td class="tv">₹3,500 Cr</td>
+          </tr>
+          <tr>
+            <td><span class="rk">03</span></td>
+            <td><div class="bn">Revamp Moto</div><div class="st">EV / Auto</div></td>
+            <td style="color:var(--muted2);font-size:11.5px;">CleanTech</td>
+            <td><span class="amt-tag">₹100 Cr</span></td>
+            <td class="eq-lo">1.5%</td>
+            <td class="tv" style="color:var(--gold-lt);font-weight:700;">₹6,667 Cr ★</td>
+          </tr>
+          <tr>
+            <td><span class="rk">03</span></td>
+            <td><div class="bn">Skippi Pops</div><div class="st">F&amp;B</div></td>
+            <td style="color:var(--muted2);font-size:11.5px;">Consumer</td>
+            <td><span class="amt-tag">₹100 Cr</span></td>
+            <td class="eq-hi">15.0%</td>
+            <td class="tv">₹667 Cr</td>
+          </tr>
+          <tr>
+            <td><span class="rk">03</span></td>
+            <td><div class="bn">The Yarn Bazaar</div><div class="st">B2B Textile</div></td>
+            <td style="color:var(--muted2);font-size:11.5px;">Commerce</td>
+            <td><span class="amt-tag">₹100 Cr</span></td>
+            <td class="eq-hi">10.0%</td>
+            <td class="tv">₹1,000 Cr</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="insight">
+        <span class="insight-tag">Key Insight</span>
+        <strong>Revamp Moto achieved the season's highest post-deal valuation at ₹6,667 Cr with just 1.5% equity given away</strong> — the most founder-favourable terms of the season. EV and Fashion commanded premium valuations vs Consumer peers.
+      </div>
+    </div>
+
+    <!-- Chart 9: Valuation -->
+    <div class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Valuation Gap Analysis</div>
+          <div class="card-desc">Ask vs. accepted valuation — deal vs. no-deal comparison</div>
+        </div>
+        <div class="chip t">Intelligence</div>
+      </div>
+      <div style="height:185px;"><canvas id="valBar"></canvas></div>
+      <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
+        <div class="val-row" style="background:rgba(59,130,246,0.07);border:1px solid rgba(59,130,246,0.15);">
+          <span class="val-row-lbl">Avg Ask Valuation (deals)</span>
+          <span class="val-row-num" style="color:var(--blue);">₹802 Cr</span>
+        </div>
+        <div class="val-row" style="background:rgba(196,158,60,0.07);border:1px solid var(--border);">
+          <span class="val-row-lbl">Avg Accepted Valuation</span>
+          <span class="val-row-num" style="color:var(--gold-lt);">₹467 Cr</span>
+        </div>
+        <div class="val-row" style="background:rgba(248,113,113,0.07);border:1px solid rgba(248,113,113,0.15);">
+          <span class="val-row-lbl">No-Deal Avg Ask</span>
+          <span class="val-row-num" style="color:var(--red);">₹649 Cr</span>
+        </div>
+      </div>
+      <div class="insight">
+        <span class="insight-tag">Key Insight</span>
+        <strong>Founders who closed deals accepted a 41.8% markdown — from ₹802 Cr to ₹467 Cr.</strong> Interestingly, startups that failed had lower asks than deal-makers, confirming business quality — not valuation alone — drove rejections.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ════ FOOTER ════ -->
+<footer>
+  <div><strong>SHARK TANK INDIA</strong> &nbsp;·&nbsp; Season 1 Complete Analytics &nbsp;·&nbsp; 117 Pitches · 35 Episodes · 7 Sharks</div>
+  <div>All values in Indian Rupees (₹ Crores) &nbsp;·&nbsp; Source: Season 1 Complete Dataset</div>
+  <div>Consulting-Grade Analytics &nbsp;·&nbsp; Academic &amp; Business Review Edition</div>
+</footer>
+
+<script>
+Chart.defaults.color = '#5e7a9e';
+Chart.defaults.font.family = 'Outfit';
+Chart.defaults.font.size = 11;
+
+const C = {
+  gold:'#c49e3c', gl:'#e2c06a',
+  navy:'#07111f', muted:'#5e7a9e', muted2:'#8aa0be', white:'#dce8f8',
+  blue:'#3b82f6', green:'#34d399', red:'#f87171',
+  orange:'#fb923c', purple:'#a78bfa', teal:'#22d3ee',
+};
+const SC = [C.green, C.gl, C.teal, C.purple, C.orange, C.blue, '#f472b6'];
+
+const sharkData = [
+  {name:'Aman',    deals:28, hitRate:28.6, capital:887.5, att:98},
+  {name:'Peyush',  deals:27, hitRate:30.7, capital:719.7, att:88},
+  {name:'Namita',  deals:22, hitRate:20.8, capital:648.3, att:106},
+  {name:'Anupam',  deals:24, hitRate:20.5, capital:533.8, att:117},
+  {name:'Ashneer', deals:21, hitRate:21.4, capital:494.3, att:98},
+  {name:'Vineeta', deals:15, hitRate:22.7, capital:328.3, att:66},
+  {name:'Ghazal',  deals:7,  hitRate:26.9, capital:130.0, att:26},
+];
+
+// Chart 1: Shark Bar
+new Chart(document.getElementById('sharkBar'), {
+  type: 'bar',
+  data: {
+    labels: sharkData.map(s => s.name),
+    datasets: [
+      {
+        label: 'Capital (₹ Cr)',
+        data: sharkData.map(s => s.capital),
+        backgroundColor: SC.map(c => c + 'b0'),
+        borderColor: SC,
+        borderWidth: 1.5,
+        borderRadius: 5,
+        yAxisID: 'y',
+      },
+      {
+        label: 'Deals Closed',
+        data: sharkData.map(s => s.deals),
+        type: 'line',
+        borderColor: C.white,
+        backgroundColor: 'rgba(220,232,248,0.07)',
+        borderWidth: 2,
+        pointBackgroundColor: C.white,
+        pointBorderColor: C.navy,
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        tension: 0.4,
+        yAxisID: 'y2',
+        fill: true,
+      }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins: {
+      legend: { display:true, position:'top', align:'end', labels:{ boxWidth:10, padding:16, font:{size:10}, color:C.muted2 } }
+    },
+    scales: {
+      x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:C.muted2,font:{weight:'500'}}, border:{color:'transparent'} },
+      y: { grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:C.muted, callback:v=>'₹'+v}, position:'left', border:{color:'transparent'} },
+      y2:{ grid:{display:false}, ticks:{color:C.muted2}, position:'right', border:{color:'transparent'} }
+    }
+  }
+});
+
+// Chart 2: Donut
+new Chart(document.getElementById('dealDonut'), {
+  type:'doughnut',
+  data:{
+    labels:['Deal','No Deal'],
+    datasets:[{
+      data:[65,52],
+      backgroundColor:[C.gold+'dd','#1e3a5f'],
+      borderColor:[C.gl,'#2a4a6f'],
+      borderWidth:2,
+      hoverOffset:8,
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false, cutout:'72%',
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed} (${((ctx.parsed/117)*100).toFixed(1)}%)`}}
+    }
+  }
+});
+
+// Chart 3: Trend Line
+const epRates = [100,33.3,66.7,66.7,33.3,66.7,33.3,100,66.7,100,66.7,66.7,100,33.3,100,75,75,25,25,66.7,100,25,25,66.7,66.7,66.7,50,66.7,33.3,25,25,25,75,25,33.3];
+new Chart(document.getElementById('trendLine'), {
+  type:'line',
+  data:{
+    labels: epRates.map((_,i) => (i%5===0||i===34) ? 'EP'+(i+1) : ''),
+    datasets:[
+      {
+        label:'Deal Rate %',
+        data:epRates,
+        borderColor:C.gold,
+        backgroundColor: ctx => {
+          const g = ctx.chart.ctx.createLinearGradient(0,0,0,180);
+          g.addColorStop(0,'rgba(196,158,60,0.22)');
+          g.addColorStop(1,'rgba(196,158,60,0.0)');
+          return g;
+        },
+        borderWidth:2.5,
+        pointRadius:3,
+        pointBackgroundColor: epRates.map(v => v===100?C.green : v<=25?C.red : C.gold),
+        pointBorderWidth:0,
+        tension:0.35,
+        fill:true,
+      },
+      {
+        label:'Season Avg 55.6%',
+        data:epRates.map(()=>55.6),
+        borderColor:'rgba(220,232,248,0.2)',
+        borderDash:[6,4],
+        borderWidth:1.5,
+        pointRadius:0,
+        fill:false,
+      }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:true,position:'top',align:'end',labels:{boxWidth:10,padding:14,font:{size:10},color:C.muted2}} },
+    scales:{
+      x:{ grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:C.muted,maxRotation:0}, border:{color:'transparent'} },
+      y:{ grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:C.muted,callback:v=>v+'%'}, min:0,max:110, border:{color:'transparent'} }
+    }
+  }
+});
+
+// Shark Table
+const maxCap = Math.max(...sharkData.map(s=>s.capital));
+const tbody = document.getElementById('sharkTbody');
+sharkData.forEach((s,i)=>{
+  const bw = Math.round((s.capital/maxCap)*70);
+  const rc = s.hitRate>=28?'rh':s.hitRate>=24?'rm':'rl';
+  const tr = document.createElement('tr');
+  tr.innerHTML=`
+    <td><div class="shark-nm"><div class="s-dot" style="background:${SC[i]};"></div><span class="s-name">${s.name}</span></div></td>
+    <td style="color:var(--muted2);">${s.att}</td>
+    <td style="font-weight:600;color:#fff;">${s.deals}</td>
+    <td><span class="rate-pill ${rc}">${s.hitRate}%</span></td>
+    <td><div class="cap-row"><span style="font-weight:600;color:#fff;font-size:12px;">₹${s.capital}</span><div class="cap-bar" style="width:${bw}px;background:${SC[i]};opacity:.75;"></div></div></td>
+  `;
+  tbody.appendChild(tr);
+});
+
+// Chart 7: Equity Bar
+new Chart(document.getElementById('equityBar'),{
+  type:'bar',
+  data:{
+    labels:['Equity Asked','Equity Awarded'],
+    datasets:[{
+      data:[4.92,16.07],
+      backgroundColor:[C.blue+'99',C.gold+'cc'],
+      borderColor:[C.blue,C.gold],
+      borderWidth:1.5,
+      borderRadius:6,
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.parsed.y}%`}}},
+    scales:{
+      x:{grid:{display:false},ticks:{color:C.muted2,font:{weight:'500'}},border:{color:'transparent'}},
+      y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:C.muted,callback:v=>v+'%'},border:{color:'transparent'}}
+    }
+  }
+});
+
+// Chart 9: Valuation Bar
+new Chart(document.getElementById('valBar'),{
+  type:'bar',
+  data:{
+    labels:['Ask Val. (Deals)','Accepted Val.','No-Deal Ask'],
+    datasets:[{
+      data:[802.33,467.1,649.33],
+      backgroundColor:[C.blue+'99',C.gold+'cc',C.red+'99'],
+      borderColor:[C.blue,C.gold,C.red],
+      borderWidth:1.5,
+      borderRadius:6,
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ₹${ctx.parsed.y.toFixed(0)} Cr`}}},
+    scales:{
+      x:{grid:{display:false},ticks:{color:C.muted2,font:{size:10.5}},border:{color:'transparent'}},
+      y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:C.muted,callback:v=>'₹'+v},border:{color:'transparent'}}
+    }
+  }
+});
+</script>
+</body>
+</html>
